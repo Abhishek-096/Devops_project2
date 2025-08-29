@@ -1,0 +1,26 @@
+﻿pipeline {
+  agent any
+  environment {
+    REGISTRY = credentials('docker-registry')
+  }
+  stages {
+    stage('Checkout') {
+      steps { checkout scm }
+    }
+    stage('Backend Install/Test') {
+      steps { dir('backend') { sh 'npm ci || npm install'; sh 'npm test' } }
+    }
+    stage('Frontend Install/Test') {
+      steps { dir('frontend') { sh 'npm ci || npm install'; sh 'npm test' } }
+    }
+    stage('Build Docker Images') {
+      steps {
+        sh 'docker build -t mern-backend:latest backend'
+        sh 'docker build -t mern-frontend:latest frontend'
+      }
+    }
+    stage('Deploy with Compose') {
+      steps { sh 'docker compose up -d --build' }
+    }
+  }
+}
